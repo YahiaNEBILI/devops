@@ -66,6 +66,7 @@ async def check_once(client: httpx.AsyncClient, name: str, url: str) -> None:
 
 
 async def run_checks() -> None:
+    await asyncio.sleep(3)
     async with httpx.AsyncClient() as client:
         while True:
             await asyncio.gather(
