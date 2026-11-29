@@ -5,6 +5,10 @@ import socket
 import sys
 import threading
 import time
+import asyncio
+from contextlib import asynccontextmanager
+
+from . import checker
 
 from fastapi import FastAPI, HTTPException, Request, Response
 from prometheus_client import CONTENT_TYPE_LATEST, Counter, Histogram, generate_latest
@@ -42,7 +46,16 @@ LATENCY = Histogram(
     "http_request_duration_seconds", "HTTP request latency in seconds", ["path"]
 )
 
-app = FastAPI(title="DevOps Monitoring Platform API", version=VERSION)
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    task = asyncio.create_task(checker.run_checks())
+    yield
+    task.cancel()
+
+
+app = FastAPI(
+    title="DevOps Monitoring Platform API", version=VERSION, lifespan=lifespan
+)
 
 
 @app.middleware("http")
@@ -113,3 +126,7 @@ def crash():
 @app.get("/api/metrics")
 def metrics():
     return Response(generate_latest(), media_type=CONTENT_TYPE_LATEST)
+
+@app.get("/api/services")
+def services():
+    return {"services": list(checker.state.values())}
