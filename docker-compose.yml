@@ -1,0 +1,17 @@
+services:
+  api:
+    build: ./api
+    environment:
+      ENABLE_CRASH: "true"
+      SERVICE_TARGETS: "api=http://127.0.0.1:8000/api/health,front=http://front:8080/healthz"
+    ports:
+      - "8000:8000"
+    restart: unless-stopped
+
+  front:
+    build: ./front
+    ports:
+      - "8080:8080"
+    depends_on:
+      - api
+    restart: unless-stopped
